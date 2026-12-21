@@ -40,10 +40,18 @@
     .colour-area { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
     .preview-stack { display:grid; gap:6px; }
     .preview { aspect-ratio:1; min-height:0; border-radius:16px; background:#9bd9b9; box-shadow:inset 0 0 0 1px #ffffff66; transition:background .12s ease; }
+    .hex-input { width:100%; min-width:0; padding:7px 2px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+    .hex-input:focus { outline:3px solid #76c5a1; outline-offset:2px; }
+    .color-reference { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center; margin:10px 0; }
+    .ral-result { font-size:.88rem; font-weight:750; text-align:center; overflow-wrap:anywhere; }
+    .ral-result small { display:block; font-size:.7rem; font-weight:500; color:var(--muted); }
     .preview-code { display:block; color:var(--ink); text-align:center; font:800 clamp(.95rem,2.3vw,1.45rem) ui-monospace,SFMono-Regular,monospace; letter-spacing:.02em; }
     button { min-height:39px; border:0; border-radius:10px; padding:9px 12px; color:white; background:var(--accent); font:750 .88rem ui-rounded,"SF Pro Rounded",sans-serif; cursor:pointer; transition:transform .14s,filter .14s; touch-action:manipulation; }
     @media (hover:hover) { button:hover { filter:brightness(.94); } .swatch:hover .remove { opacity:1; } } button:active { transform:translateY(1px) scale(.98); }
     .copy { width:100%; margin-top:8px; }
+    .backup-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:7px; }
+    .backup-actions button { min-height:34px; padding:7px 8px; font-size:.76rem; }
+    .backup-actions .refresh { color:var(--ink); background:#e7eee9; }
     .memory { min-width:0; }
     .swatches { display:grid; width:100%; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
     .slot { display:grid; grid-template-rows:1fr auto; gap:3px; min-width:0; text-align:center; }
@@ -56,7 +64,7 @@
     .swatch:focus-within .remove { opacity:1; }.remove:hover { background:#fff; }
     .toast { position:fixed; left:50%; bottom:24px; z-index:10; transform:translate(-50%,150px); padding:11px 16px; border-radius:999px; color:#fff; background:#18322a; box-shadow:0 7px 20px #0003; font-weight:700; transition:transform .25s ease; }.toast.show { transform:translate(-50%,0); }
     @media (max-width:760px) { .app-header { margin-bottom:10px; }.workspace { grid-template-columns:1fr; gap:12px; }.panel { border-radius:17px; }.remove { opacity:1; } }
-    @media (max-width:520px) { h1 { font-size:1.38rem; } .tag { padding:6px 8px; font-size:.7rem; } .panel { padding:14px; } .control { grid-template-columns:57px 1fr 57px; gap:8px; padding:8px 0; } input[type="number"] { width:57px; min-height:38px; } .colour-area { gap:10px; } .modes { gap:3px; } .mode { font-size:.7rem; padding-inline:4px; } .swatches { gap:5px; } .swatch.empty b { font-size:1.2rem; } .toast { bottom:max(18px,env(safe-area-inset-bottom)); max-width:calc(100vw - 34px); text-align:center; } }
+    @media (max-width:520px) { h1 { font-size:1.38rem; } .tag { padding:6px 8px; font-size:.7rem; } .panel { padding:14px; } .control { grid-template-columns:57px 1fr 57px; gap:8px; padding:8px 0; } input[type="number"] { width:57px; min-height:38px; } .colour-area { gap:10px; } .modes { gap:3px; } .mode { font-size:.7rem; padding-inline:4px; } .swatches { gap:5px; } .swatch.empty b { font-size:1.2rem; } .backup-actions { grid-template-columns:1fr 1fr; } .toast { bottom:max(18px,env(safe-area-inset-bottom)); max-width:calc(100vw - 34px); text-align:center; } }
     @media (max-width:360px) { header .tag { display:none; } }
     @media (forced-colors:active) { .panel,.tag,.preview-code,input[type="number"],.hex-input,.swatch { border:1px solid CanvasText; background:Canvas; color:CanvasText; box-shadow:none; } button { border:1px solid ButtonText; background:ButtonFace; color:ButtonText; } .preview { border:2px solid CanvasText; } }
   </style>
@@ -71,8 +79,16 @@
         <div class="control"><label for="green">Vert</label><div class="slider-wrap"><input id="green" type="range" min="0" max="255" value="217" data-channel="g"></div><input aria-label="Valeur verte" class="number" type="number" min="0" max="255" value="217" data-channel="g"></div>
         <div class="control"><label for="blue">Bleu</label><div class="slider-wrap"><input id="blue" type="range" min="0" max="255" value="185" data-channel="b"></div><input aria-label="Valeur bleue" class="number" type="number" min="0" max="255" value="185" data-channel="b"></div>
       </section>
-      <section class="panel" aria-label="Aperçu et couleurs mémorisées"><div class="colour-area"><div class="preview-stack"><div class="preview" id="preview"></div><span class="preview-code" id="previewCode">#9BD9B9</span></div><div class="memory"><div class="swatches" id="swatches" aria-label="Couleurs mémorisées"></div></div></div>
+      <section class="panel" aria-label="Aperçu et couleurs mémorisées"><div class="colour-area"><div class="preview-stack"><div class="preview" id="preview"></div></div><div class="memory"><div class="swatches" id="swatches" aria-label="Couleurs mémorisées"></div></div></div>
+        <div class="color-reference"><div><label for="previewCode" style="display:block;text-align:center;font-size:.75rem;color:var(--muted)">Code HEX</label><input class="preview-code hex-input" id="previewCode" type="text" value="#9BD9B9" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code hexadécimal"></div><div class="ral-result"><output id="ralCode"></output><small>RAL Classic le plus proche · approximatif</small></div></div>
         <button class="copy" id="copy" type="button">Copier le code HEX</button>
+        <div class="backup-actions" aria-label="Sauvegarde de l’application">
+          <button id="saveLocal" type="button" title="Conserver les couleurs dans l’application">Enregistrer</button>
+          <button id="exportBackup" type="button" title="Mettre à jour le fichier JSON choisi">Sauvegarder</button>
+          <button id="importBackupButton" type="button" title="Rétablir les couleurs depuis un fichier JSON">Importer</button>
+          <button class="refresh" id="refreshApp" type="button">Actualiser l’application</button>
+        </div>
+        <input id="importBackup" type="file" accept="application/json,.json" hidden>
       </section>
     </div>
   </main><div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -86,27 +102,123 @@
       const $ = s => document.querySelector(s), sliders = [...document.querySelectorAll('input[type=range]')], numbers = [...document.querySelectorAll('.number')], rows = [...document.querySelectorAll('.control')], modeButtons = [...document.querySelectorAll('.mode')];
       const hex = rgb => '#' + [rgb.r,rgb.g,rgb.b].map(n => Number(n).toString(16).padStart(2,'0')).join('').toUpperCase();
       const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+      const BACKUP_DB = 'creer-une-couleur-backup';
+      let backupHandle = null;
       const flash = message => { const t=$('#toast'); t.textContent=message; t.classList.add('show'); clearTimeout(flash.timer); flash.timer=setTimeout(()=>t.classList.remove('show'),1900); };
       const clamp = (n,min,max) => Math.max(min,Math.min(max,Math.round(Number.isFinite(+n)?+n:min)));
+      const backupJson = () => JSON.stringify({application:'Créer une couleur',version:1,savedAt:new Date().toISOString(),state},null,2);
+      const openBackupDb = () => new Promise((resolve,reject) => { const request=indexedDB.open(BACKUP_DB,1); request.onupgradeneeded=()=>request.result.createObjectStore('files'); request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error); });
+      async function savedBackupHandle() { try { const db=await openBackupDb(); return await new Promise((resolve,reject)=>{const request=db.transaction('files').objectStore('files').get('json'); request.onsuccess=()=>resolve(request.result||null); request.onerror=()=>reject(request.error);}); } catch (_) { return null; } }
+      async function rememberBackupHandle(handle) { try { const db=await openBackupDb(); await new Promise((resolve,reject)=>{const request=db.transaction('files','readwrite').objectStore('files').put(handle,'json'); request.onsuccess=resolve; request.onerror=()=>reject(request.error);}); } catch (_) {} }
+      function downloadBackup() { const file=new Blob([backupJson()],{type:'application/json'}), link=document.createElement('a'); link.href=URL.createObjectURL(file); link.download='creer-une-couleur-sauvegarde.json'; document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(link.href); }
+      async function saveBackupFile() {
+        if (!window.showSaveFilePicker) { downloadBackup(); flash('Ce navigateur télécharge le fichier JSON'); return; }
+        try {
+          let handle=backupHandle||await savedBackupHandle();
+          if (!handle) { handle=await window.showSaveFilePicker({suggestedName:'creer-une-couleur-sauvegarde.json',types:[{description:'Fichier JSON',accept:{'application/json':['.json']}}]}); backupHandle=handle; await rememberBackupHandle(handle); }
+          const permission=await handle.queryPermission({mode:'readwrite'});
+          if (permission!=='granted' && await handle.requestPermission({mode:'readwrite'})!=='granted') { flash('Autorisation du fichier nécessaire'); return; }
+          const writer=await handle.createWritable(); await writer.write(backupJson()); await writer.close();
+          flash('Fichier JSON mis à jour');
+        } catch (error) { if (error?.name==='AbortError') flash('Sauvegarde annulée'); else flash('Sauvegarde impossible'); }
+      }
+      async function importBackupFile(event) {
+        const file=event.target.files?.[0];
+        if (!file) return;
+        try {
+          const backup=JSON.parse(await file.text()), imported=backup?.state||backup, rgb=imported?.rgb;
+          if (!rgb || !['r','g','b'].every(key=>Number.isFinite(+rgb[key])) || !Array.isArray(imported.saved)) throw new Error('invalid');
+          const saved=imported.saved.slice(0,8).map(colour=>typeof colour==='string'&&/^#[0-9a-f]{6}$/i.test(colour)?colour.toUpperCase():null);
+          state={rgb:{r:clamp(rgb.r,0,255),g:clamp(rgb.g,0,255),b:clamp(rgb.b,0,255)},hue:Number.isFinite(+imported.hue)?clamp(imported.hue,0,360):rgbToHsl(rgb).h,saved:[...saved,...Array(8).fill(null)].slice(0,8)};
+          render(); flash('Sauvegarde importée');
+        } catch (_) { flash('Fichier JSON non valide'); }
+        event.target.value='';
+      }
       function rgbToHsl({r,g,b}) { r/=255; g/=255; b/=255; const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2; let h=0,s=0; if(d){s=d/(1-Math.abs(2*l-1)); if(max===r)h=60*(((g-b)/d)%6); else if(max===g)h=60*((b-r)/d+2); else h=60*((r-g)/d+4);} return {h:Math.round((h+360)%360),s:Math.round(s*100),l:Math.round(l*100)}; }
       function hslToRgb({h,s,l}) { h=((h%360)+360)%360; s/=100; l/=100; const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2; let [r,g,b]=[0,0,0]; if(h<60)[r,g,b]=[c,x,0]; else if(h<120)[r,g,b]=[x,c,0]; else if(h<180)[r,g,b]=[0,c,x]; else if(h<240)[r,g,b]=[0,x,c]; else if(h<300)[r,g,b]=[x,0,c]; else [r,g,b]=[c,0,x]; return {r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)}; }
       function currentHsl() { const hsl=rgbToHsl(state.rgb); if(hsl.s===0) hsl.h=state.hue; else state.hue=hsl.h; return hsl; }
       const configs = { rgb:[{key:'r',label:'Rouge',min:0,max:255},{key:'g',label:'Vert',min:0,max:255},{key:'b',label:'Bleu',min:0,max:255}], hsl:[{key:'h',label:'Teinte',min:0,max:360,suffix:'°'},{key:'s',label:'Saturation',min:0,max:100,suffix:'%'},{key:'l',label:'Clarté',min:0,max:100,suffix:'%'}] };
       function track(key,value,hsl) { if(mode==='rgb'){const colors={r:'#e55b52',g:'#3f9d69',b:'#4f8dcc'},p=value/255*100; return {fill:colors[key],track:`linear-gradient(to right,${colors[key]} 0 ${p}%,#e3ebe6 ${p}% 100%)`};} const hue=`hsl(${hsl.h} 72% 48%)`; if(key==='h') return {fill:`hsl(${value} 72% 48%)`,track:'linear-gradient(to right,#e95050,#d7ce42,#48ad64,#43b8c2,#537fd6,#b15bb9,#e95050)'}; if(key==='s') return {fill:hue,track:`linear-gradient(to right,hsl(${hsl.h} 0% ${hsl.l}%),hsl(${hsl.h} 100% ${hsl.l}%))`}; return {fill:`hsl(${hsl.h} ${hsl.s}% ${value}%)`,track:`linear-gradient(to right,#000,hsl(${hsl.h} ${hsl.s}% 50%),#fff)`}; }
       function renderControls() { const hsl=currentHsl(), values=mode==='rgb'?state.rgb:hsl; configs[mode].forEach((config,i)=>{const row=rows[i], slider=sliders[i], number=numbers[i], label=row.querySelector('label'), value=values[config.key], palette=track(config.key,value,hsl); label.textContent=config.label; label.htmlFor=slider.id; slider.min=number.min=config.min; slider.max=number.max=config.max; slider.value=number.value=value; slider.dataset.channel=number.dataset.channel=config.key; slider.setAttribute('aria-label',config.label); number.setAttribute('aria-label',`Valeur ${config.label.toLowerCase()}`); slider.style.setProperty('--track',palette.track); slider.style.setProperty('--channel',palette.fill); }); }
+const RAL = [["RAL 1000","#CDBA88","Beige vert"],["RAL 1001","#D0B084","Beige"],["RAL 1002","#D2AA6D","Jaune sable"],["RAL 1003","#F9A900","Jaune de sécurité"],["RAL 1004","#E49E00","Jaune or"],["RAL 1005","#CB8F00","Jaune miel"],["RAL 1006","#E19000","Jaune maïs"],["RAL 1007","#E88C00","Jaune narcisse"],["RAL 1011","#AF8050","Beige brun"],["RAL 1012","#DDAF28","Jaune citron"],["RAL 1013","#E3D9C7","Blanc perlé"],["RAL 1014","#DDC49B","Ivoire"],["RAL 1015","#E6D2B5","Ivoire clair"],["RAL 1016","#F1DD39","Jaune soufre"],["RAL 1017","#F6A951","Jaune safran"],["RAL 1018","#FACA31","Jaune zinc"],["RAL 1019","#A48F7A","Beige gris"],["RAL 1020","#A08F65","Jaune olive"],["RAL 1021","#F6B600","Jaune colza"],["RAL 1023","#F7B500","Jaune signalisation"],["RAL 1024","#BA8F4C","Jaune ocre"],["RAL 1026","#FFFF00","Jaune brillant"],["RAL 1027","#A77F0F","Jaune curry"],["RAL 1028","#FF9C00","Jaune melon"],["RAL 1032","#E2A300","Jaune genêt"],["RAL 1033","#F99A1D","Jaune dahlia"],["RAL 1034","#EB9C52","Jaune pastel"],["RAL 1035","#8F8370","Beige nacré"],["RAL 1036","#806440","Or nacré"],["RAL 1037","#F09200","Jaune soleil"],["RAL 2000","#DA6E00","Orangé jaune"],["RAL 2001","#BA481C","Orangé rouge"],["RAL 2002","#BF3922","Orangé sang"],["RAL 2003","#F67829","Orangé pastel"],["RAL 2004","#E25304","Orangé pur"],["RAL 2005","#FF4D08","Orangé brillant"],["RAL 2007","#FFB200","Orangé clair brillant"],["RAL 2008","#EC6B22","Orangé rouge clair"],["RAL 2009","#DE5308","Orangé signalisation"],["RAL 2010","#D05D29","Orangé de sécurité"],["RAL 2011","#E26E0F","Orangé foncé"],["RAL 2012","#D5654E","Orangé saumon"],["RAL 2013","#923E25","Orangé nacré"],["RAL 2017","#FC5500","Orangé RAL"],["RAL 3000","#A72920","Rouge feu"],["RAL 3001","#9B2423","Rouge de sécurité"],["RAL 3002","#9B2321","Rouge carmin"],["RAL 3003","#861A22","Rouge rubis"],["RAL 3004","#6B1C23","Rouge pourpre"],["RAL 3005","#59191F","Rouge vin"],["RAL 3007","#3E2022","Rouge noir"],["RAL 3009","#6D342D","Rouge oxyde"],["RAL 3011","#782423","Rouge brun"],["RAL 3012","#C5856D","Rouge beige"],["RAL 3013","#972E25","Rouge tomate"],["RAL 3014","#CB7375","Vieux rose"],["RAL 3015","#D8A0A6","Rose clair"],["RAL 3016","#A63D30","Rouge corail"],["RAL 3017","#CA555D","Rosé"],["RAL 3018","#C63F4A","Rouge fraise"],["RAL 3020","#BB1F11","Rouge signalisation"],["RAL 3022","#CF6955","Rouge saumon"],["RAL 3024","#FF2D21","Rouge brillant"],["RAL 3026","#FF2A1C","Rouge clair brillant"],["RAL 3027","#AB273C","Rouge framboise"],["RAL 3028","#CC2C24","Rouge pu"],["RAL 3031","#A63437","Rouge oriental"],["RAL 3032","#701D24","Rouge rubis nacré"],["RAL 3033","#A53A2E","Rose nacré"],["RAL 4001","#816183","Lilas rouge"],["RAL 4002","#8D3C4B","Violet rouge"],["RAL 4003","#C4618C","Violet bruyère"],["RAL 4004","#651E38","Violet bordeaux"],["RAL 4005","#76689A","Lilas bleu"],["RAL 4006","#903373","Pourpre signalisation"],["RAL 4007","#47243C","Violet pourpre"],["RAL 4008","#844C82","Violet de sécurité"],["RAL 4009","#9D8692","Violet pastel"],["RAL 4010","#BB4077","Telemagenta"],["RAL 4011","#6E6387","Violet nacré"],["RAL 4012","#6A6B7F","Mûre nacré"],["RAL 5000","#304F6E","Bleu violet"],["RAL 5001","#0E4C64","Bleu vert"],["RAL 5002","#00387A","Bleu outremer"],["RAL 5003","#1F3855","Bleu saphir"],["RAL 5004","#191E28","Bleu noir"],["RAL 5005","#005387","Bleu de sécurité"],["RAL 5007","#376B8C","Bleu brillant"],["RAL 5008","#2B3A44","Bleu gris"],["RAL 5009","#215F78","Bleu azur"],["RAL 5010","#004F7C","Bleu gentiane"],["RAL 5011","#1A2B3C","Bleu acier"],["RAL 5012","#0089B6","Bleu clair"],["RAL 5013","#193153","Bleu cobalt"],["RAL 5014","#637D96","Bleu pigeon"],["RAL 5015","#007CAF","Bleu ciel"],["RAL 5017","#005B8C","Bleu signalisation"],["RAL 5018","#048B8C","Bleu turquoise"],["RAL 5019","#005E83","Bleu capri"],["RAL 5020","#00414B","Bleu océan"],["RAL 5021","#007577","Bleu d’eau"],["RAL 5022","#222D5A","Bleu nocturne"],["RAL 5023","#41698C","Bleu distant"],["RAL 5024","#6093AC","Bleu pastel"],["RAL 5025","#20697C","Gentiane nacré"],["RAL 5026","#0F3052","Bleu nuit nacré"],["RAL 6000","#3C7460","Vert patine"],["RAL 6001","#366735","Vert émeraude"],["RAL 6002","#325928","Vert feuillage"],["RAL 6003","#50533C","Vert olive"],["RAL 6004","#024442","Vert bleu"],["RAL 6005","#114232","Vert mousse"],["RAL 6006","#3C392E","Olive gris"],["RAL 6007","#2C3222","Vert bouteille"],["RAL 6008","#36342A","Vert brun"],["RAL 6009","#27352A","Vert sapin"],["RAL 6010","#4D6F39","Vert herbe"],["RAL 6011","#6B7C59","Vert réséda"],["RAL 6012","#2F3D3A","Vert noir"],["RAL 6013","#7C765A","Vert jonc"],["RAL 6014","#474135","Olive jaune"],["RAL 6015","#3D3D36","Olive noir"],["RAL 6016","#00694C","Vert turquoise"],["RAL 6017","#587F40","Vert mai"],["RAL 6018","#60993B","Vert jaune"],["RAL 6019","#B9CEAC","Vert blanc"],["RAL 6020","#37422F","Vert oxyde chromique"],["RAL 6021","#8A9977","Vert pâle"],["RAL 6022","#3A3327","Olive brun"],["RAL 6024","#008351","Vert signalisation"],["RAL 6025","#5E6E3B","Vert fougère"],["RAL 6026","#005F4E","Vert opale"],["RAL 6027","#7EBAB5","Vert clair"],["RAL 6028","#315442","Vert pin"],["RAL 6029","#006F3D","Vert menthe"],["RAL 6032","#237F52","Vert de sécurité"],["RAL 6033","#45877F","Turquoise menthe"],["RAL 6034","#7AADAC","Turquoise pastel"],["RAL 6035","#194D25","Vert nacré"],["RAL 6036","#04574B","Vert opal nacré"],["RAL 6037","#008B29","Vert pur"],["RAL 6038","#00B51B","Vert brillant"],["RAL 6039","#B3C43E","Vert fibre"],["RAL 7000","#7A888E","Gris petit-gris"],["RAL 7001","#8C979C","Gris argent"],["RAL 7002","#817863","Gris olive"],["RAL 7003","#797669","Gris mousse"],["RAL 7004","#9A9B9B","Gris de sécurité"],["RAL 7005","#6B6E6B","Gris souris"],["RAL 7006","#766A5E","Gris beige"],["RAL 7008","#745F3D","Gris kaki"],["RAL 7009","#5D6058","Gris vert"],["RAL 7010","#585C56","Gris tente"],["RAL 7011","#52595D","Gris fer"],["RAL 7012","#575D5E","Gris basalte"],["RAL 7013","#575044","Gris brun"],["RAL 7015","#4F5358","Gris ardoise"],["RAL 7016","#383E42","Gris anthracite"],["RAL 7021","#2F3234","Gris noir"],["RAL 7022","#4C4A44","Gris terre d’ombre"],["RAL 7023","#808076","Gris béton"],["RAL 7024","#45494E","Gris graphite"],["RAL 7026","#374345","Gris granit"],["RAL 7030","#928E85","Gris pierre"],["RAL 7031","#5B686D","Gris bleu"],["RAL 7032","#B5B0A1","Gris silex"],["RAL 7033","#7F8274","Gris ciment"],["RAL 7034","#92886F","Gris jaune"],["RAL 7035","#C5C7C4","Gris clair"],["RAL 7036","#979392","Gris platine"],["RAL 7037","#7A7B7A","Gris poussière"],["RAL 7038","#B0B0A9","Gris agate"],["RAL 7039","#6B665E","Gris quartz"],["RAL 7040","#989EA1","Gris fenêtre"],["RAL 7042","#8E9291","Gris signalisation A"],["RAL 7043","#4F5250","Gris signalisation B"],["RAL 7044","#B7B3A8","Gris soie"],["RAL 7045","#8D9295","Telegris 1"],["RAL 7046","#7E868A","Telegris 2"],["RAL 7047","#C8C8C7","Telegris 4"],["RAL 7048","#817B73","Gris souris nacré"],["RAL 8000","#89693F","Brun vert"],["RAL 8001","#9D622B","Brun terre de Sienne"],["RAL 8002","#794D3E","Brun de sécurité"],["RAL 8003","#7E4B27","Brun argile"],["RAL 8004","#8D4931","Brun cuivré"],["RAL 8007","#70462B","Brun fauve"],["RAL 8008","#724A25","Brun olive"],["RAL 8011","#5A3827","Brun noisette"],["RAL 8012","#66332B","Brun rouge"],["RAL 8014","#4A3526","Brun sépia"],["RAL 8015","#5E2F26","Marron"],["RAL 8016","#4C2B20","Brun acajou"],["RAL 8017","#442F29","Brun chocolat"],["RAL 8019","#3D3635","Brun gris"],["RAL 8022","#1A1719","Brun noir"],["RAL 8023","#A45729","Brun orangé"],["RAL 8024","#795038","Brun beige"],["RAL 8025","#755847","Brun pâle"],["RAL 8028","#513A2A","Brun terre"],["RAL 8029","#7F4031","Cuivre nacré"],["RAL 9001","#E9E0D2","Blanc crème"],["RAL 9002","#D6D5CB","Blanc gris"],["RAL 9003","#ECECE7","Blanc de sécurité"],["RAL 9004","#2B2B2C","Noir de sécurité"],["RAL 9005","#0E0E10","Noir foncé"],["RAL 9006","#A1A1A0","Aluminium blanc"],["RAL 9007","#868581","Aluminium gris"],["RAL 9010","#F1EDE1","Blanc pur"],["RAL 9011","#27292B","Noir graphite"],["RAL 9012","#F8F2E1","Blanc salle blanche"],["RAL 9016","#F1F1EA","Blanc signalisation"],["RAL 9017","#29292A","Noir signalisation"],["RAL 9018","#C8CBC4","Blanc papyrus"],["RAL 9022","#858583","Gris clair nacré"],["RAL 9023","#787B7A","Gris fonçé nacré"]];
+      // RAL Classic screen approximations from JohannesVoigt/ral-color-converter (MIT).
+      function toLab(rgb) {
+        const [r,g,b]=[rgb.r,rgb.g,rgb.b].map(n=>{const v=n/255; return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;});
+        const f=t=>t>216/24389?Math.cbrt(t):(24389/27*t+16)/116;
+        const x=f((0.4124564*r+0.3575761*g+0.1804375*b)/0.95047);
+        const y=f(0.2126729*r+0.7151522*g+0.0721750*b);
+        const z=f((0.0193339*r+0.1191920*g+0.9503041*b)/1.08883);
+        return [116*y-16,500*(x-y),200*(y-z)];
+      }
+      const ralLabs=RAL.map(([name,code,label])=>{const n=parseInt(code.slice(1),16); return {name,label,lab:toLab({r:n>>16,g:(n>>8)&255,b:n&255})};});
+      function nearestRal(rgb) {
+        const lab=toLab(rgb);
+        let best=null, distance=Infinity;
+        for (const entry of ralLabs) {
+          const d=entry.lab.reduce((sum,v,i)=>sum+(v-lab[i])**2,0);
+          if(d<distance){distance=d;best=entry;}
+        }
+        return best;
+      }
+
       function render() {
-        const code=hex(state.rgb); $('#preview').style.background=code; $('#previewCode').textContent=code;
+        const code=hex(state.rgb); const ral=nearestRal(state.rgb); $('#ralCode').textContent=ral.name+' · '+ral.label; $('#preview').style.background=code; if (document.activeElement!==$('#previewCode')) $('#previewCode').value=code;
         renderControls(); renderSwatches(); save();
       }
       function set(channel, value) { const config=configs[mode].find(item=>item.key===channel); if(!config)return; const next=clamp(value,config.min,config.max); if(mode==='rgb') { state.rgb[channel]=next; const hsl=rgbToHsl(state.rgb); if(hsl.s!==0) state.hue=hsl.h; } else { const hsl=currentHsl(); hsl[channel]=next; if(channel==='h') state.hue=next; state.rgb=hslToRgb(hsl); } render(); }
       function renderSwatches() { $('#swatches').innerHTML=''; state.saved.forEach((colour,index) => { const slot=document.createElement('div'); slot.className='slot'; const item=document.createElement(colour ? 'div' : 'button'); if (!colour) item.type='button'; item.className='swatch'+(!colour?' empty':''); if(colour) { item.tabIndex=0; item.setAttribute('role','button'); item.setAttribute('aria-label',`Charger la couleur ${colour}`); item.innerHTML=`<span class="swatch-color" style="background:${colour}"></span><button class="remove" type="button" aria-label="Effacer ${colour}" title="Effacer">×</button>`; item.querySelector('.remove').addEventListener('click',e=>{e.stopPropagation(); state.saved[index]=null; render(); flash('Couleur effacée');}); const load=()=>{ const n=parseInt(colour.slice(1),16); state.rgb={r:n>>16,g:(n>>8)&255,b:n&255}; state.hue=rgbToHsl(state.rgb).h; render(); flash(`${colour} chargée`); }; item.addEventListener('click',load); item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();load();}}); } else { item.setAttribute('aria-label',`Mémoriser la couleur actuelle dans l’emplacement ${index+1}`); item.innerHTML='<span><b>+</b><small>Mémoriser</small></span>'; item.addEventListener('click',()=>{state.saved[index]=hex(state.rgb);render();flash('Couleur mémorisée');}); } const label=document.createElement('span'); label.className='slot-index'; label.textContent=colour || '—'; slot.append(item,label); $('#swatches').append(slot); }); }
+      const hexInput=$('#previewCode');
+      function applyHexInput() {
+        const match=hexInput.value.trim().match(/^#?([0-9a-f]{6})$/i);
+        if (!match) return false;
+        const n=parseInt(match[1],16);
+        state.rgb={r:n>>16,g:(n>>8)&255,b:n&255};
+        state.hue=rgbToHsl(state.rgb).h;
+        render();
+        return true;
+      }
+      hexInput.addEventListener('input',()=>{hexInput.removeAttribute('aria-invalid'); applyHexInput();});
+      hexInput.addEventListener('blur',()=>{
+        if (applyHexInput()) { hexInput.value=hex(state.rgb); hexInput.removeAttribute('aria-invalid'); }
+        else { hexInput.value=hex(state.rgb); hexInput.removeAttribute('aria-invalid'); flash('Code HEX invalide : 6 chiffres ou lettres de A à F'); }
+      });
+      hexInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hexInput.blur();}});
       sliders.forEach(el=>el.addEventListener('input',()=>set(el.dataset.channel,el.value)));
       numbers.forEach(el=>{el.addEventListener('input',()=>set(el.dataset.channel,el.value));el.addEventListener('blur',()=>render());});
       modeButtons.forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode; modeButtons.forEach(item=>item.setAttribute('aria-selected',String(item===button))); render();}));
       $('#copy').addEventListener('click',async()=>{const code=hex(state.rgb);try{await navigator.clipboard.writeText(code);}catch(_){const temp=document.createElement('textarea');temp.value=code;document.body.append(temp);temp.select();document.execCommand('copy');temp.remove();}flash(`${code} copié`);});
+      $('#saveLocal').addEventListener('click',()=>{save();flash('Couleurs enregistrées dans l’application');});
+      $('#exportBackup').addEventListener('click',saveBackupFile);
+      $('#importBackupButton').addEventListener('click',()=>$('#importBackup').click());
+      $('#importBackup').addEventListener('change',importBackupFile);
+      $('#refreshApp').addEventListener('click',()=>{save();window.location.reload();});
       render();
     })();
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   </script>
 </body>
 </html>
+<!-- RAL data: https://github.com/JohannesVoigt/ral-color-converter
+MIT License
+
+Copyright (c) 2024 brohannes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
