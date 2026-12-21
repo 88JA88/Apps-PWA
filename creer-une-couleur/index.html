@@ -42,6 +42,9 @@
     .preview { aspect-ratio:1; min-height:0; border-radius:16px; background:#9bd9b9; box-shadow:inset 0 0 0 1px #ffffff66; transition:background .12s ease; }
     .hex-input { width:100%; min-width:0; padding:7px 2px; border:1px solid var(--line); border-radius:9px; background:#fff; }
     .hex-input:focus { outline:3px solid #76c5a1; outline-offset:2px; }
+    .ral-entry { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+        .ral-entry input { flex:0 0 5ch; min-width:0; width:5ch; padding:7px 4px; border:1px solid var(--line); border-radius:9px; font:700 1rem ui-monospace,monospace; color:var(--ink); background:white; }
+    .ral-entry .hex-input { flex:0 0 9ch; width:9ch; font-size:1rem; letter-spacing:0; }
     .color-reference { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center; margin:10px 0; }
     .ral-result { font-size:.88rem; font-weight:750; text-align:center; overflow-wrap:anywhere; }
     .ral-result small { display:block; font-size:.7rem; font-weight:500; color:var(--muted); }
@@ -80,7 +83,8 @@
         <div class="control"><label for="blue">Bleu</label><div class="slider-wrap"><input id="blue" type="range" min="0" max="255" value="185" data-channel="b"></div><input aria-label="Valeur bleue" class="number" type="number" min="0" max="255" value="185" data-channel="b"></div>
       </section>
       <section class="panel" aria-label="Aperçu et couleurs mémorisées"><div class="colour-area"><div class="preview-stack"><div class="preview" id="preview"></div></div><div class="memory"><div class="swatches" id="swatches" aria-label="Couleurs mémorisées"></div></div></div>
-        <div class="color-reference"><div><label for="previewCode" style="display:block;text-align:center;font-size:.75rem;color:var(--muted)">Code HEX</label><input class="preview-code hex-input" id="previewCode" type="text" value="#9BD9B9" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code hexadécimal"></div><div class="ral-result"><output id="ralCode"></output><small>RAL Classic le plus proche · approximatif</small></div></div>
+        <form class="ral-entry" id="ralForm"><label for="ralInput">Saisir en RAL Classic</label><input id="ralInput" type="text" inputmode="numeric" maxlength="4" placeholder="7015" autocomplete="off" aria-label="Numéro RAL Classic"><output id="ralCode" aria-live="polite"></output></form>
+        <div class="ral-entry"><label for="previewCode">Code HEX</label><input class="preview-code hex-input" id="previewCode" type="text" value="#9BD9B9" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code hexadécimal"></div>
         <button class="copy" id="copy" type="button">Copier le code HEX</button>
         <div class="backup-actions" aria-label="Sauvegarde de l’application">
           <button id="saveLocal" type="button" title="Conserver les couleurs dans l’application">Enregistrer</button>
@@ -162,11 +166,25 @@ const RAL = [["RAL 1000","#CDBA88","Beige vert"],["RAL 1001","#D0B084","Beige"],
       }
 
       function render() {
-        const code=hex(state.rgb); const ral=nearestRal(state.rgb); $('#ralCode').textContent=ral.name+' · '+ral.label; $('#preview').style.background=code; if (document.activeElement!==$('#previewCode')) $('#previewCode').value=code;
+        const code=hex(state.rgb); const ral=nearestRal(state.rgb); $('#ralCode').textContent=ral.name+' · '+ral.label; if (document.activeElement!==$('#ralInput')) $('#ralInput').value=ral.name.slice(4); $('#preview').style.background=code; if (document.activeElement!==$('#previewCode')) $('#previewCode').value=code;
         renderControls(); renderSwatches(); save();
       }
       function set(channel, value) { const config=configs[mode].find(item=>item.key===channel); if(!config)return; const next=clamp(value,config.min,config.max); if(mode==='rgb') { state.rgb[channel]=next; const hsl=rgbToHsl(state.rgb); if(hsl.s!==0) state.hue=hsl.h; } else { const hsl=currentHsl(); hsl[channel]=next; if(channel==='h') state.hue=next; state.rgb=hslToRgb(hsl); } render(); }
       function renderSwatches() { $('#swatches').innerHTML=''; state.saved.forEach((colour,index) => { const slot=document.createElement('div'); slot.className='slot'; const item=document.createElement(colour ? 'div' : 'button'); if (!colour) item.type='button'; item.className='swatch'+(!colour?' empty':''); if(colour) { item.tabIndex=0; item.setAttribute('role','button'); item.setAttribute('aria-label',`Charger la couleur ${colour}`); item.innerHTML=`<span class="swatch-color" style="background:${colour}"></span><button class="remove" type="button" aria-label="Effacer ${colour}" title="Effacer">×</button>`; item.querySelector('.remove').addEventListener('click',e=>{e.stopPropagation(); state.saved[index]=null; render(); flash('Couleur effacée');}); const load=()=>{ const n=parseInt(colour.slice(1),16); state.rgb={r:n>>16,g:(n>>8)&255,b:n&255}; state.hue=rgbToHsl(state.rgb).h; render(); flash(`${colour} chargée`); }; item.addEventListener('click',load); item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();load();}}); } else { item.setAttribute('aria-label',`Mémoriser la couleur actuelle dans l’emplacement ${index+1}`); item.innerHTML='<span><b>+</b><small>Mémoriser</small></span>'; item.addEventListener('click',()=>{state.saved[index]=hex(state.rgb);render();flash('Couleur mémorisée');}); } const label=document.createElement('span'); label.className='slot-index'; label.textContent=colour || '—'; slot.append(item,label); $('#swatches').append(slot); }); }
+      function applyRalInput() {
+        const input=$('#ralInput'), value=input.value.trim();
+        if (!/^\d{4}$/.test(value)) { $('#ralCode').textContent=''; return; }
+        const entry=RAL.find(([name])=>name==='RAL '+value);
+        if (!entry) { $('#ralCode').textContent='RAL Classic inconnu'; return; }
+        const n=parseInt(entry[1].slice(1),16);
+        state.rgb={r:n>>16,g:(n>>8)&255,b:n&255};
+        state.hue=rgbToHsl(state.rgb).h;
+        render();
+        $('#ralCode').textContent=entry[0]+' · '+entry[2];
+      }
+      $('#ralForm').addEventListener('submit',e=>{e.preventDefault(); applyRalInput();});
+      $('#ralInput').addEventListener('input',applyRalInput);
+      $('#ralInput').addEventListener('blur',()=>render());
       const hexInput=$('#previewCode');
       function applyHexInput() {
         const match=hexInput.value.trim().match(/^#?([0-9a-f]{6})$/i);
