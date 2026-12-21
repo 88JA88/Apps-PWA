@@ -1,4 +1,4 @@
-const CACHE = 'creer-une-couleur-v8';
+const CACHE = 'creer-une-couleur-v11';
 const ASSETS = [
   './',
   './index.html',
